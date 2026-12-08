@@ -100,9 +100,11 @@ describe("limpeza entre testes", () => {
 });
 
 describe("rotas públicas", () => {
-  it("só entrar, convite e a API do n8n funcionam sem sessão", () => {
+  it("só entrar, convite, link da aluna, fontes e a API do n8n funcionam sem sessão", () => {
     expect(rotaPublica("/entrar")).toBe(true);
     expect(rotaPublica("/convite/abc123")).toBe(true);
+    expect(rotaPublica("/c/token-da-aluna")).toBe(true);
+    expect(rotaPublica("/fontes/LiberationSans-Regular.ttf")).toBe(true);
     expect(rotaPublica("/api/n8n/mensagens")).toBe(true);
     expect(rotaPublica("/")).toBe(false);
     expect(rotaPublica("/quadro")).toBe(false);
@@ -110,5 +112,10 @@ describe("rotas públicas", () => {
     expect(rotaPublica("/series")).toBe(false);
     expect(rotaPublica("/api/interpretar")).toBe(false);
     expect(rotaPublica("/entrarfalso")).toBe(false);
+    expect(rotaPublica("/fontesfalso")).toBe(false);
+    expect(rotaPublica("/contratos")).toBe(false);
+    expect(rotaPublica("/contratos/configuracao")).toBe(false);
+    expect(rotaPublica("/api/contratos/abc/pdf")).toBe(false);
+    expect(rotaPublica("/api/anexos/abc")).toBe(false);
   });
 });
