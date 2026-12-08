@@ -19,6 +19,7 @@ export function rotaPublica(caminho: string): boolean {
     caminho === "/entrar" ||
     caminho === "/entrar/esqueci" ||
     caminho.startsWith("/convite/") ||
+    caminho.startsWith("/c/") || // link da aluna para preencher o contrato (token, sem conta)
     caminho.startsWith("/api/n8n/") // autenticadas por N8N_TOKEN, não por cookie
   );
 }

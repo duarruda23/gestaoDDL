@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { obterBanco } from "@/db";
 import { COOKIE_SESSAO } from "./cookie";
-import { podeVerCampanhas } from "./permissoes";
+import { podeGerirContratos, podeVerCampanhas } from "./permissoes";
 import { validarSessao, type ContaDaSessao } from "./sessao-nucleo";
 
 // Camada de acesso a dados (DAL). A checagem de verdade acontece aqui, em
@@ -30,5 +30,12 @@ export async function exigirConta(): Promise<ContaDaSessao> {
 export async function exigirGestor(): Promise<ContaDaSessao> {
   const conta = await exigirConta();
   if (!podeVerCampanhas(conta)) redirect("/");
+  return conta;
+}
+
+// Contratos da Mentoria: mesma regra (dono e quem gerencia acessos).
+export async function exigirGestorContratos(): Promise<ContaDaSessao> {
+  const conta = await exigirConta();
+  if (!podeGerirContratos(conta)) redirect("/");
   return conta;
 }

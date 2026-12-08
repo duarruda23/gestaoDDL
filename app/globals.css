@@ -383,3 +383,21 @@ a.dl-seg-opt { text-decoration: none; display: inline-block; }
   :root { --line: var(--line-control); --chrome: var(--surface); }
   .dl-chrome { -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--line-control); }
 }
+
+/* ---- Contratos: pré-visualização como folha A4 (Arial 11, entrelinha 1,15) ---- */
+@font-face { font-family: "Contrato Sans"; src: url("/fontes/LiberationSans-Regular.ttf") format("truetype"); font-display: swap; }
+.contrato-folha {
+  background: #ffffff; color: #111111; border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  font-family: Arial, "Contrato Sans", "Liberation Sans", sans-serif; font-size: 14px; line-height: 1.15;
+  padding: 28px 24px; max-height: 75vh; overflow-y: auto; overflow-wrap: anywhere;
+}
+@media (min-width: 768px) { .contrato-folha { padding: 48px 56px; } }
+.contrato-folha p { margin: 0 0 1.15em; }
+.contrato-folha mark { color: inherit; border-radius: 3px; padding: 0 2px; }
+.contrato-campo { background: rgba(240,78,35,0.14); }
+.contrato-vazio { background: rgba(245,197,24,0.35); font-weight: 700; }
+.contrato-status { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--radius-md); font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; background: var(--surface-section); color: var(--ink-muted); }
+.contrato-status-gerado { background: var(--brand-soft); color: var(--brand-text); }
+.contrato-status-enviado { background: var(--warning-soft); color: var(--warning); }
+.contrato-status-assinado { background: var(--success-soft, rgba(34,197,94,.14)); color: var(--success); }
+.contrato-status-cancelado { background: var(--danger-soft); color: var(--danger); text-decoration: line-through; }
