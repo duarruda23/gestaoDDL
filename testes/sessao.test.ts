@@ -114,5 +114,8 @@ describe("rotas públicas", () => {
     expect(rotaPublica("/entrarfalso")).toBe(false);
     expect(rotaPublica("/fontesfalso")).toBe(false);
     expect(rotaPublica("/contratos")).toBe(false);
+    expect(rotaPublica("/contratos/configuracao")).toBe(false);
+    expect(rotaPublica("/api/contratos/abc/pdf")).toBe(false);
+    expect(rotaPublica("/api/anexos/abc")).toBe(false);
   });
 });
