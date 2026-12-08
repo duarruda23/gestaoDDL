@@ -20,6 +20,12 @@ export function podeVerCampanhas(conta: Conta): boolean {
   return podeGerenciarAcessos(conta);
 }
 
+// Contratos da Mentoria: só "gestor", como Campanhas (decisão do Eduardo, 08/12/2026):
+// o contrato tem CPF e endereço das alunas.
+export function podeGerirContratos(conta: Conta): boolean {
+  return podeGerenciarAcessos(conta);
+}
+
 export type MotivoRecusaAcesso = string;
 
 // Pode `quem` remover (ou restaurar) o acesso de `alvo`? Devolve null se pode,

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
-import { CalendarDays, ChartColumn, Megaphone, Ellipsis, House, Inbox, LayoutGrid, LogOut, MessageCircle, Moon, Plus, Sun, Users } from "lucide-react";
+import { CalendarDays, ChartColumn, Megaphone, Ellipsis, FileText, House, Inbox, LayoutGrid, LogOut, MessageCircle, Moon, Plus, Sun, Users } from "lucide-react";
 import { ROTAS, rotaPronta, rotaVisivel } from "@/lib/rotas";
 import { Avatar } from "./ui";
 
@@ -70,6 +70,7 @@ const ITENS_MAIS = [
   { href: "/series", rotulo: "Séries recorrentes", icone: CalendarDays },
   { href: "/equipe", rotulo: "Equipe e acessos", icone: Users },
   { href: "/campanhas", rotulo: "Campanhas", icone: Megaphone },
+  { href: "/contratos", rotulo: "Contratos", icone: FileText },
 ];
 
 const CLASSE_ITEM =

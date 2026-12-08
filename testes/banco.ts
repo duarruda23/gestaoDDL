@@ -22,6 +22,8 @@ export async function limparBanco(pg: PGlite): Promise<void> {
   );
   await pg.exec(`TRUNCATE ${rows.map((r) => `"${r.nome}"`).join(", ")} RESTART IDENTITY CASCADE`);
   await pg.exec("INSERT INTO config_cobranca (id) VALUES (1) ON CONFLICT (id) DO NOTHING");
+  // A numeração dos contratos não é "identity", então o RESTART IDENTITY não a zera.
+  await pg.exec("ALTER SEQUENCE contratos_numero_seq RESTART WITH 1");
 }
 
 let contador = 0;

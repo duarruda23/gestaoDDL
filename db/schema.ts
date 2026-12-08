@@ -14,6 +14,7 @@ import {
   integer,
   jsonb,
   pgEnum,
+  pgSequence,
   pgTable,
   primaryKey,
   smallint,
@@ -481,4 +482,122 @@ export const campanhaFunil = pgTable(
     index("campanha_funil_por_funil").on(t.funilId),
     check("campanha_funil_destino", sql`(${t.funilId} is not null) <> ${t.foraDoEscopo}`),
   ]
+);
+
+// ---------- Contratos da Mentoria (gerador de contrato, 08/12/2026) ----------
+// Só o dono e quem gerencia acessos usam (CPF e endereço das alunas: LGPD).
+
+export const statusContrato = pgEnum("status_contrato", ["rascunho", "gerado", "enviado", "assinado", "cancelado"]);
+export const modalidadeContrato = pgEnum("modalidade_contrato", ["A", "B"]);
+
+// Numeração dos contratos gerados: DDL-<ano>-<sequência com 4 dígitos>.
+export const contratosNumeroSeq = pgSequence("contratos_numero_seq");
+
+// Cadastro das contratantes (alunas). Preenchido a cada contrato gerado e usado
+// para autocompletar os próximos. Sempre pessoa física + nome da loja.
+export const contratantes = pgTable(
+  "contratantes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cpf: text("cpf").notNull(), // só dígitos
+    dados: jsonb("dados").notNull(), // lib/contratos/tipos.ts › Contratante
+    nome: text("nome").notNull(), // cópia para busca e listagem
+    criadoPorId: uuid("criado_por_id").references(() => usuarios.id),
+    criadoEm: criadoEm(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("contratantes_cpf_unico").on(t.cpf), check("contratantes_cpf_formato", sql`${t.cpf} ~ '^[0-9]{11}$'`)]
+);
+
+export const contratos = pgTable(
+  "contratos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    numero: text("numero"), // atribuído na geração
+    status: statusContrato("status").notNull().default("rascunho"),
+    contratanteId: uuid("contratante_id").references(() => contratantes.id), // definido na geração
+    // Rascunho: dados da aluna em edição (podem estar incompletos). Lib: Contratante.
+    rascunhoContratante: jsonb("rascunho_contratante").notNull(),
+    modalidade: modalidadeContrato("modalidade").notNull(),
+    valorTotal: integer("valor_total"), // centavos (modalidade A)
+    primeiraParcela: integer("primeira_parcela"), // centavos (modalidade B)
+    mensalidade: integer("mensalidade"), // centavos (modalidade B)
+    dataPrimeiroPagamento: date("data_primeiro_pagamento"), // controle interno, não entra no texto
+    // Congelado na geração: contratante, contratada, parâmetros, pagamento e data (DadosContrato).
+    modeloVersao: text("modelo_versao"),
+    dados: jsonb("dados"),
+    arquivoPdf: text("arquivo_pdf"), // chave no volume de anexos
+    hashPdf: text("hash_pdf"), // SHA-256 do PDF gerado
+    geradoEm: timestamp("gerado_em", { withTimezone: true }),
+    geradoPorId: uuid("gerado_por_id").references(() => usuarios.id),
+    enviadoEm: timestamp("enviado_em", { withTimezone: true }),
+    // PDF assinado (gov.br), enviado pela equipe.
+    arquivoAssinado: text("arquivo_assinado"),
+    nomeArquivoAssinado: text("nome_arquivo_assinado"),
+    hashAssinado: text("hash_assinado"),
+    assinadoEm: timestamp("assinado_em", { withTimezone: true }),
+    canceladoEm: timestamp("cancelado_em", { withTimezone: true }),
+    motivoCancelamento: text("motivo_cancelamento"),
+    substituiId: uuid("substitui_id"), // nova versão de um contrato já gerado
+    criadoPorId: uuid("criado_por_id").notNull().references(() => usuarios.id),
+    criadoEm: criadoEm(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("contratos_numero_unico").on(t.numero),
+    index("contratos_por_contratante").on(t.contratanteId, t.criadoEm),
+    index("contratos_por_status").on(t.status, t.criadoEm),
+    check(
+      "contratos_gerado_completo",
+      sql`(${t.status} = 'rascunho' AND ${t.numero} IS NULL) OR (${t.status} = 'cancelado' AND ${t.numero} IS NULL) OR (${t.numero} IS NOT NULL AND ${t.dados} IS NOT NULL AND ${t.hashPdf} IS NOT NULL AND ${t.geradoEm} IS NOT NULL AND ${t.contratanteId} IS NOT NULL AND ${t.modeloVersao} IS NOT NULL)`
+    ),
+    check("contratos_assinado_tem_arquivo", sql`${t.status} <> 'assinado' OR ${t.arquivoAssinado} IS NOT NULL`),
+    check("contratos_cancelado_tem_motivo", sql`${t.status} <> 'cancelado' OR length(btrim(coalesce(${t.motivoCancelamento}, ''))) > 0`),
+    check("contratos_valores", sql`coalesce(${t.valorTotal}, 1) > 0 AND coalesce(${t.primeiraParcela}, 1) > 0 AND coalesce(${t.mensalidade}, 1) > 0`),
+  ]
+);
+
+// Histórico do contrato (só INSERT). autor nulo = a aluna, pelo link de preenchimento.
+export const eventosContrato = pgTable(
+  "eventos_contrato",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    contratoId: uuid("contrato_id").notNull().references(() => contratos.id),
+    tipo: text("tipo").notNull(),
+    detalhe: text("detalhe").notNull().default(""),
+    autorId: uuid("autor_id").references(() => usuarios.id),
+    ip: text("ip"),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("eventos_contrato_por_contrato").on(t.contratoId, t.criadoEm)]
+);
+
+// Configuração (linha única): dados da contratada e parâmetros do texto.
+// Vazia por padrão: sem os dados da contratada, a geração fica bloqueada.
+export const configContrato = pgTable(
+  "config_contrato",
+  {
+    id: smallint("id").primaryKey().default(1),
+    contratada: jsonb("contratada").notNull().default(sql`'{}'::jsonb`),
+    parametros: jsonb("parametros").notNull().default(sql`'{}'::jsonb`),
+    atualizadoPorId: uuid("atualizado_por_id").references(() => usuarios.id),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("config_contrato_linha_unica", sql`${t.id} = 1`)]
+);
+
+// Link para a aluna preencher os próprios dados. Guarda só o hash do token.
+export const linksPreenchimento = pgTable(
+  "links_preenchimento",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contratoId: uuid("contrato_id").notNull().references(() => contratos.id),
+    tokenHash: text("token_hash").notNull(),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+    usadoEm: timestamp("usado_em", { withTimezone: true }),
+    revogadoEm: timestamp("revogado_em", { withTimezone: true }),
+    criadoPorId: uuid("criado_por_id").notNull().references(() => usuarios.id),
+    criadoEm: criadoEm(),
+  },
+  (t) => [uniqueIndex("links_preenchimento_token_unico").on(t.tokenHash), index("links_preenchimento_por_contrato").on(t.contratoId)]
 );

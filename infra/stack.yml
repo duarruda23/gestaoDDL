@@ -68,6 +68,14 @@ services:
         - traefik.http.routers.gestao_donas.service=gestao_donas
         - traefik.http.routers.gestao_donas.middlewares=gestao_donas_noindex
         - traefik.http.services.gestao_donas.loadbalancer.server.port=3000
+        # Segundo domínio (decisão de 08/12/2026): gestao.donasdeloja.com.br, mantendo o DOMINIO atual.
+        # Roteador separado = certificado separado: se o DNS ainda não apontar para a VPS, só este
+        # certificado falha e o domínio atual continua normal. Fazer o deploy depois do registro A.
+        - traefik.http.routers.gestao_donas_ddl.rule=Host(`${DOMINIO_DONAS:-gestao.donasdeloja.com.br}`)
+        - traefik.http.routers.gestao_donas_ddl.entrypoints=websecure
+        - traefik.http.routers.gestao_donas_ddl.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.gestao_donas_ddl.service=gestao_donas
+        - traefik.http.routers.gestao_donas_ddl.middlewares=gestao_donas_noindex
         - traefik.http.middlewares.gestao_donas_noindex.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow, noarchive
 
   backup:

@@ -1,0 +1,3 @@
+LiberationSans-Regular.ttf: Liberation Fonts 2.x, licença SIL Open Font License 1.1
+(https://github.com/liberationfonts/liberation-fonts). Mesmas medidas da Arial.
+Usada para gerar o PDF do contrato da Mentoria (lib/contratos/arquivos.ts).

@@ -19,6 +19,7 @@ export const ROTAS: Rota[] = [
   { href: "/cobrancas", rotulo: "Cobranças", pronta: true }, // cobrança manual (25/09); envio pelo n8n no bloco C
   { href: "/equipe", rotulo: "Equipe", pronta: true }, // A4/A5 (25/09)
   { href: "/campanhas", rotulo: "Campanhas", pronta: true, gestor: true }, // dashboard por funil
+  { href: "/contratos", rotulo: "Contratos", pronta: true, gestor: true }, // gerador de contrato da Mentoria (08/12/2026)
 ];
 
 export function rotaPronta(href: string): boolean {

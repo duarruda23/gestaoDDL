@@ -71,6 +71,13 @@
       "when": 1794864047354,
       "tag": "0009_dashboard_campanhas",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796734731966,
+      "tag": "0010_contratos",
+      "breakpoints": true
     }
   ]
 }
